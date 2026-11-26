@@ -1,5 +1,6 @@
 package com.undef.manoslocales.ui.producto
 
+import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -129,7 +130,7 @@ fun ProductosScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = {
                     if (searchQuery.isNotBlank()) {
-                        navController.navigate("searchResults/$searchQuery")
+                        navController.navigate("searchResults/${Uri.encode(searchQuery)}")
                     }
                 }),
                 shape = RoundedCornerShape(16.dp),

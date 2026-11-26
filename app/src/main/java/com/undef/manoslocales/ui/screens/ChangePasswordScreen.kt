@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
+import com.google.firebase.auth.FirebaseAuth
 import com.undef.manoslocales.ui.database.UserViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -151,7 +152,22 @@ fun ChangePasswordScreen(
             Spacer(modifier = Modifier.height(12.dp))
 
             TextButton(onClick = {
-                navController.navigate("forgotpassword")
+                errorMessage = null
+                successMessage = null
+
+                val auth = FirebaseAuth.getInstance()
+                val email = auth.currentUser?.email
+                if (email == null) {
+                    errorMessage = "Usuario no autenticado"
+                } else {
+                    auth.sendPasswordResetEmail(email)
+                        .addOnSuccessListener {
+                            successMessage = "Te enviamos un email a $email para restablecer la contraseña"
+                        }
+                        .addOnFailureListener { e ->
+                            errorMessage = e.message ?: "Error enviando email"
+                        }
+                }
             }) {
                 Text("¿Olvidaste tu contraseña?", color = Color.White)
             }

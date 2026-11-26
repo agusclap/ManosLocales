@@ -45,9 +45,11 @@ class FavoritesRepository {
                 .collection("favoriteProducts").get().await()
             val favoriteProductIds = favoriteIdsSnapshot.documents.map { it.id }
             if (favoriteProductIds.isEmpty()) return emptyList()
-            val productsSnapshot = db.collection("products")
-                .whereIn("__name__", favoriteProductIds).get().await()
-            return productsSnapshot.documents.mapNotNull { doc ->
+            val productDocs = favoriteProductIds.chunked(WHERE_IN_LIMIT).flatMap { ids ->
+                db.collection("products")
+                    .whereIn("__name__", ids).get().await().documents
+            }
+            return productDocs.mapNotNull { doc ->
                 val product = doc.toObject(Product::class.java)
                 product?.id = doc.id
                 product
@@ -79,9 +81,11 @@ class FavoritesRepository {
                 .collection("favoriteProviders").get().await()
             val favoriteProviderIds = favoriteIdsSnapshot.documents.map { it.id }
             if (favoriteProviderIds.isEmpty()) return emptyList()
-            val providersSnapshot = db.collection("users")
-                .whereIn("__name__", favoriteProviderIds).get().await()
-            return providersSnapshot.documents.mapNotNull { doc ->
+            val providerDocs = favoriteProviderIds.chunked(WHERE_IN_LIMIT).flatMap { ids ->
+                db.collection("users")
+                    .whereIn("__name__", ids).get().await().documents
+            }
+            return providerDocs.mapNotNull { doc ->
                 val user = doc.toObject(User::class.java)
                 user?.id = doc.id
                 user
@@ -112,36 +116,47 @@ class FavoritesRepository {
         startTime: Long,
         onNewProduct: (Product) -> Unit
     ): ListenerRegistration {
-        return db.collection("products")
-            .whereIn("providerId", providerIds)
-            .whereGreaterThan("createdAt", startTime)
-            .addSnapshotListener { snapshots, error ->
-                if (error != null) {
-                    Log.e("NewProductListener", "Error: ${error.message}. ¿Falta el índice compuesto?")
-                    return@addSnapshotListener
-                }
-                for (change in snapshots?.documentChanges ?: emptyList()) {
-                    if (change.type == DocumentChange.Type.ADDED) {
-                        val product = change.document.toObject(Product::class.java)
-                        product.id = change.document.id
-                        onNewProduct(product)
+        val registrations = providerIds.chunked(WHERE_IN_LIMIT).map { ids ->
+            db.collection("products")
+                .whereIn("providerId", ids)
+                .whereGreaterThan("createdAt", startTime)
+                .addSnapshotListener { snapshots, error ->
+                    if (error != null) {
+                        Log.e("NewProductListener", "Error: ${error.message}. ¿Falta el índice compuesto?")
+                        return@addSnapshotListener
+                    }
+                    for (change in snapshots?.documentChanges ?: emptyList()) {
+                        if (change.type == DocumentChange.Type.ADDED) {
+                            val product = change.document.toObject(Product::class.java)
+                            product.id = change.document.id
+                            onNewProduct(product)
+                        }
                     }
                 }
-            }
+        }
+        return ListenerRegistration { registrations.forEach { it.remove() } }
     }
 
     fun listenToProductChanges(productIds: List<String>, onProductUpdate: (Product) -> Unit): ListenerRegistration {
-        return db.collection("products")
-            .whereIn("__name__", productIds)
-            .addSnapshotListener { snapshots, error ->
-                if (error != null) return@addSnapshotListener
-                for (change in snapshots?.documentChanges ?: emptyList()) {
-                    if (change.type == DocumentChange.Type.MODIFIED) {
-                        val product = change.document.toObject(Product::class.java)
-                        product.id = change.document.id
-                        onProductUpdate(product)
+        val registrations = productIds.chunked(WHERE_IN_LIMIT).map { ids ->
+            db.collection("products")
+                .whereIn("__name__", ids)
+                .addSnapshotListener { snapshots, error ->
+                    if (error != null) return@addSnapshotListener
+                    for (change in snapshots?.documentChanges ?: emptyList()) {
+                        if (change.type == DocumentChange.Type.MODIFIED) {
+                            val product = change.document.toObject(Product::class.java)
+                            product.id = change.document.id
+                            onProductUpdate(product)
+                        }
                     }
                 }
-            }
+        }
+        return ListenerRegistration { registrations.forEach { it.remove() } }
+    }
+
+    private companion object {
+        // Firestore admite como máximo 30 valores por consulta whereIn
+        const val WHERE_IN_LIMIT = 30
     }
 }
