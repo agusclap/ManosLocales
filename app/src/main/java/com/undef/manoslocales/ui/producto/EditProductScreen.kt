@@ -65,15 +65,18 @@ fun EditProductScreen(
 
     LaunchedEffect(productId) {
         viewModel.getProductById(productId) { loadedProduct ->
-            loadedProduct?.let {
-                product = it
-                name = it.name
-                description = it.description
-                price = it.price.toString()
-                category = it.category
-                imageUrl = it.imageUrl
-                isLoading = false
+            if (loadedProduct == null) {
+                Toast.makeText(context, "No se pudo cargar el producto", Toast.LENGTH_SHORT).show()
+                navController.popBackStack()
+                return@getProductById
             }
+            product = loadedProduct
+            name = loadedProduct.name
+            description = loadedProduct.description
+            price = loadedProduct.price.toString()
+            category = loadedProduct.category
+            imageUrl = loadedProduct.imageUrl
+            isLoading = false
         }
     }
 
@@ -187,7 +190,7 @@ fun EditProductScreen(
                 OutlinedTextField(
                     value = price,
                     onValueChange = { input ->
-                        if (input.isEmpty() || input.matches(Regex("^\\d*\\.?\\d*\$"))) {
+                        if (input.isEmpty() || input.matches(Regex("^\\d*[.,]?\\d*\$"))) {
                             price = input
                         }
                     },
@@ -246,12 +249,17 @@ fun EditProductScreen(
 
                 Button(
                     onClick = {
+                        val priceDouble = price.replace(',', '.').toDoubleOrNull()
+                        if (name.isBlank() || priceDouble == null || priceDouble <= 0) {
+                            Toast.makeText(context, "Complete los campos correctamente", Toast.LENGTH_SHORT).show()
+                            return@Button
+                        }
                         isSaving = true
                         val saveProduct = { finalImageUrl: String ->
                             val updated = product?.copy(
                                 name = name,
                                 description = description,
-                                price = price.toDoubleOrNull() ?: 0.0,
+                                price = priceDouble,
                                 category = category,
                                 imageUrl = finalImageUrl
                             )

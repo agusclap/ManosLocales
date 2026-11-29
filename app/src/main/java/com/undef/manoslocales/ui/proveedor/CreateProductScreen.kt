@@ -45,6 +45,7 @@ fun CreateProductScreen(viewModel: UserViewModel, navController: NavHostControll
     var imageUri by remember { mutableStateOf<Uri?>(null) }
     var selectedCategory by remember { mutableStateOf("Tecnología") }
     var categoryExpanded by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
 
     // Optimización: Uso de remember para evitar recreación de listas en cada recomposición
     val provincias = remember {
@@ -74,6 +75,7 @@ fun CreateProductScreen(viewModel: UserViewModel, navController: NavHostControll
                 popUpTo("home") { inclusive = true }
             }
         } else {
+            isSaving = false
             Toast.makeText(context, "Error: $error", Toast.LENGTH_SHORT).show()
         }
     }
@@ -149,11 +151,11 @@ fun CreateProductScreen(viewModel: UserViewModel, navController: NavHostControll
 
             OutlinedTextField(
                 value = price,
-                onValueChange = { if (it.all { char -> char.isDigit() || char == '.' }) price = it },
+                onValueChange = { if (it.all { char -> char.isDigit() || char == '.' || char == ',' }) price = it },
                 label = { Text("Precio") },
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(12.dp),
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 colors = outlinedTextFieldColors()
             )
 
@@ -237,17 +239,19 @@ fun CreateProductScreen(viewModel: UserViewModel, navController: NavHostControll
 
             Button(
                 onClick = {
-                    val priceDouble = price.toDoubleOrNull()
-                    if (name.isBlank() || priceDouble == null) {
+                    val priceDouble = price.replace(',', '.').toDoubleOrNull()
+                    if (name.isBlank() || priceDouble == null || priceDouble <= 0) {
                         Toast.makeText(context, "Complete los campos correctamente", Toast.LENGTH_SHORT).show()
                         return@Button
                     }
 
                     val normalizedCity = selectedCity.trim().lowercase()
+                    isSaving = true
 
                     if (imageUri != null) {
                         viewModel.uploadProductImage(imageUri!!) { imageUrl ->
                             if (imageUrl == null) {
+                                isSaving = false
                                 Toast.makeText(context, "Error subiendo imagen", Toast.LENGTH_SHORT).show()
                             } else {
                                 viewModel.createProduct(
@@ -266,6 +270,7 @@ fun CreateProductScreen(viewModel: UserViewModel, navController: NavHostControll
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp),
+                enabled = !isSaving,
                 shape = RoundedCornerShape(16.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = Crema,
@@ -273,7 +278,11 @@ fun CreateProductScreen(viewModel: UserViewModel, navController: NavHostControll
                 ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp)
             ) {
-                Text(stringResource(id = R.string.crear_producto).uppercase(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                if (isSaving) {
+                    CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Crema)
+                } else {
+                    Text(stringResource(id = R.string.crear_producto).uppercase(), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

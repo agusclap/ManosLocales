@@ -138,4 +138,5 @@
     <string name="cat_textiles">Textiles</string>
     <string name="cat_crafts">Crafts</string>
     <string name="cat_cosmetics">Natural cosmetics</string>
+    <string name="error_load_product">Could not load the product</string>
 </resources>

@@ -103,6 +103,15 @@ fun ProductoDetalleScreen(
             ) {
                 CircularProgressIndicator(color = Color(0xFFFEFAE0))
             }
+        } else if (product == null) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(stringResource(id = R.string.error_load_product), color = Color.White)
+            }
         } else {
             product?.let { p ->
                 Column(
