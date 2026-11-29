@@ -22,7 +22,6 @@ import com.undef.manoslocales.ui.data.SettingsManager
 import com.undef.manoslocales.ui.dataclasses.Product
 import com.undef.manoslocales.ui.network.RetrofitClient
 import com.undef.manoslocales.ui.utils.EmailManager
-import com.undef.manoslocales.utils.FileUtils
 import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -417,8 +416,7 @@ class UserViewModel(
     }
 
     fun uploadProductImage(uri: Uri, onResult: (String?) -> Unit) {
-        val p = FileUtils.getPath(getApplication(), uri) ?: return onResult(null)
-        MediaManager.get().upload(p)
+        MediaManager.get().upload(uri)
             .callback(object : UploadCallback {
                 override fun onStart(id: String?) {}
                 override fun onProgress(id: String?, b: Long, t: Long) {}
@@ -427,7 +425,11 @@ class UserViewModel(
                     onResult(u)
                 }
                 override fun onError(id: String?, err: ErrorInfo?) { onResult(null) }
-                override fun onReschedule(id: String?, err: ErrorInfo?) { onResult(null) }
+                override fun onReschedule(id: String?, err: ErrorInfo?) {
+                    // Sin esto Cloudinary reintenta después y onResult se llama dos veces
+                    id?.let { MediaManager.get().cancelRequest(it) }
+                    onResult(null)
+                }
             })
             .dispatch()
     }
