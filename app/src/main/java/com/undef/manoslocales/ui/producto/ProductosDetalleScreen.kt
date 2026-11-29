@@ -28,7 +28,6 @@ import com.undef.manoslocales.ui.dataclasses.Product
 @Composable
 fun ProductoDetalleScreen(
     productId: String,
-    providerId: String,
     viewModel: UserViewModel,
     navController: NavHostController
 ) {
@@ -153,7 +152,7 @@ fun ProductoDetalleScreen(
 
                     Button(
                         onClick = {
-                            navController.navigate("proveedorDetalle/$providerId")
+                            navController.navigate("proveedorDetalle/${p.providerId}")
                         },
                         modifier = Modifier
                             .fillMaxWidth()

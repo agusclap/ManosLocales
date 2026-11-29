@@ -103,7 +103,7 @@ fun FavoritosScreen(
                                 favoritosViewModel.toggleProveedorFavorito(it)
                             },
                             onVerDetallesClick = {
-                                navController.navigate("proveedorDetalle/${proveedor.email}")
+                                navController.navigate("proveedorDetalle/${proveedor.id}")
                             }
                         )
                     }

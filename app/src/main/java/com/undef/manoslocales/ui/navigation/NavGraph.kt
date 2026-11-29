@@ -103,8 +103,7 @@ fun AppNavGraph(navController: NavHostController) {
 
         composable("productoDetalle/{productId}/{providerId}") { backStack ->
             val pid = backStack.arguments?.getString("productId") ?: ""
-            val provId = backStack.arguments?.getString("providerId") ?: ""
-            ProductoDetalleScreen(pid, provId, viewModel = userViewModel, navController = navController)
+            ProductoDetalleScreen(pid, viewModel = userViewModel, navController = navController)
         }
 
         composable("proveedorDetalle/{providerId}") { backStack ->
