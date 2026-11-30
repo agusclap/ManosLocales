@@ -21,7 +21,6 @@ import com.undef.manoslocales.R
 @Composable
 fun BottomNavigationBar(
     selectedItem: Int,
-    onItemSelected: (Int) -> Unit,
     navController: NavHostController
 ) {
     NavigationBar(
@@ -48,7 +47,6 @@ fun BottomNavigationBar(
             },
             selected = selectedItem == 0,
             onClick = {
-                onItemSelected(0)
                 if (navController.currentDestination?.route != "home") {
                     navController.navigate("home") {
                         popUpTo("home") { inclusive = true }
@@ -84,7 +82,6 @@ fun BottomNavigationBar(
             },
             selected = selectedItem == 1,
             onClick = {
-                onItemSelected(1)
                 if (navController.currentDestination?.route != "favoritos") {
                     navController.navigate("favoritos") {
                         popUpTo("favoritos") { inclusive = true }
@@ -120,7 +117,6 @@ fun BottomNavigationBar(
             },
             selected = selectedItem == 2,
             onClick = {
-                onItemSelected(2)
                 if (navController.currentDestination?.route != "settings") {
                     navController.navigate("settings") {
                         popUpTo("settings") { inclusive = true }

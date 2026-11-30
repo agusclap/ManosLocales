@@ -37,7 +37,6 @@ fun FavoritosScreen(
         bottomBar = {
             BottomNavigationBar(
                 selectedItem = 1, // Asumo que 1 es el índice de Favoritos
-                onItemSelected = { /* manejar navegación, quizás navController.navigate(rutas[it]) */ },
                 navController = navController
             )
         },

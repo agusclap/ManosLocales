@@ -30,7 +30,6 @@ fun ProfileScreen(
     navController: NavHostController,
     userViewModel: UserViewModel
 ) {
-    var selectedItem by remember { mutableIntStateOf(1) } // 1 es el índice de Perfil en tu BottomBar
     var user by remember { mutableStateOf<User?>(null) }
     val context = LocalContext.current
     val notificationViewModel: NotificationViewModel = viewModel()
@@ -44,14 +43,7 @@ fun ProfileScreen(
     Scaffold(
         bottomBar = {
             BottomNavigationBar(
-                selectedItem = selectedItem,
-                onItemSelected = { index ->
-                    when (index) {
-                        0 -> navController.navigate("home") { popUpTo("home") { inclusive = true } }
-                        1 -> {} // Ya estamos en Perfil
-                        2 -> navController.navigate("settings") { popUpTo("settings") { inclusive = true } }
-                    }
-                },
+                selectedItem = 0,
                 navController = navController
             )
         },

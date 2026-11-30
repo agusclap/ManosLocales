@@ -46,7 +46,6 @@ fun ProveedoresScreen(
     var selectedCategory by remember { mutableStateOf("Todas") }
     var searchQuery by remember { mutableStateOf("") }
     var searchCity by remember { mutableStateOf("") }
-    var selectedItem by remember { mutableIntStateOf(1) }
 
     val categories = listOf("Todas") + CATEGORIES
     val proveedoresFavoritos by favoritosViewModel.proveedoresFavoritos.collectAsState()
@@ -79,8 +78,7 @@ fun ProveedoresScreen(
     Scaffold(
         bottomBar = {
             BottomNavigationBar(
-                selectedItem = selectedItem,
-                onItemSelected = { selectedItem = it },
+                selectedItem = 0,
                 navController = navController
             )
         },

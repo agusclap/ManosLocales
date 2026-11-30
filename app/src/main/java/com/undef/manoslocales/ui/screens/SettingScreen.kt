@@ -54,19 +54,10 @@ fun SettingScreen(
         "Tierra del Fuego", "Tucumán"
     )
 
-    val selectedItem = 2
-
     Scaffold(
         bottomBar = {
             BottomNavigationBar(
-                selectedItem = selectedItem,
-                onItemSelected = { index ->
-                    when (index) {
-                        0 -> navController.navigate("home") { popUpTo("home") { inclusive = true } }
-                        1 -> navController.navigate("profile") { popUpTo("profile") { inclusive = true } }
-                        2 -> navController.navigate("settings") { popUpTo("settings") { inclusive = true } }
-                    }
-                },
+                selectedItem = 2,
                 navController = navController
             )
         },

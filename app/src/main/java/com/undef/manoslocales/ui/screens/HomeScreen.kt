@@ -140,13 +140,6 @@ fun HomeScreen(
         bottomBar = {
             BottomNavigationBar(
                 selectedItem = selectedItem,
-                onItemSelected = { index ->
-                    when (index) {
-                        0 -> navController.navigate("home") { popUpTo("home") { inclusive = true }; launchSingleTop = true }
-                        1 -> navController.navigate("favoritos") { popUpTo("favoritos") { inclusive = true }; launchSingleTop = true }
-                        2 -> navController.navigate("settings") { popUpTo("settings") { inclusive = true }; launchSingleTop = true }
-                    }
-                },
                 navController = navController
             )
         },

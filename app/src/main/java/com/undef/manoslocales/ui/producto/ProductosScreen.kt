@@ -47,7 +47,6 @@ fun ProductosScreen(
     var searchQuery by remember { mutableStateOf("") }
     var selectedCity by remember { mutableStateOf("Todas") }
     var cityExpanded by remember { mutableStateOf(false) }
-    var selectedItem by remember { mutableIntStateOf(0) }
 
     val categories = listOf("Todas") + CATEGORIES
     
@@ -81,14 +80,7 @@ fun ProductosScreen(
     Scaffold(
         bottomBar = {
             BottomNavigationBar(
-                selectedItem = selectedItem,
-                onItemSelected = { index ->
-                    when (index) {
-                        0 -> navController.navigate("home") { popUpTo("home") { inclusive = true }; launchSingleTop = true }
-                        1 -> navController.navigate("favoritos") { popUpTo("favoritos") { inclusive = true }; launchSingleTop = true }
-                        2 -> navController.navigate("settings") { popUpTo("settings") { inclusive = true }; launchSingleTop = true }
-                    }
-                },
+                selectedItem = 0,
                 navController = navController
             )
         },
