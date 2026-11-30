@@ -89,7 +89,8 @@ fun RegisterScreen(
     val errorRegisterGeneric = stringResource(id = R.string.error_register_generic)
     val locationMissingProvider = stringResource(id = R.string.location_missing_provider)
 
-    val isFormValid = password.isNotBlank() && email.isNotBlank() && numerotel.isNotBlank() && nombre.isNotBlank() && selectedProvincia.isNotBlank()
+    val isFormValid = password.isNotBlank() && email.isNotBlank() && numerotel.isNotBlank() && nombre.isNotBlank() && selectedProvincia.isNotBlank() &&
+        (role != "provider" || categoria.isNotBlank())
 
     LaunchedEffect(Unit) {
         locationPermissions.launchMultiplePermissionRequest()

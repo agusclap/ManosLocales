@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.google.firebase.auth.FirebaseAuth
 import com.undef.manoslocales.R
 import com.undef.manoslocales.ui.database.UserViewModel
 import com.undef.manoslocales.ui.theme.Cafe
@@ -35,6 +36,7 @@ fun LoginScreen(
     onLoginSuccess: (role: String) -> Unit,
     onRegisterClick: () -> Unit,
     onForgotPasswordClick: () -> Unit,
+    onUnverified: (email: String, uid: String) -> Unit,
 ) {
     val context = LocalContext.current
     var email by remember { mutableStateOf("") }
@@ -166,6 +168,12 @@ fun LoginScreen(
             isLoading = false
             val error = viewModel.authErrorMessage.value ?: errorLoginMsg
             Toast.makeText(context, error, Toast.LENGTH_SHORT).show()
+            if (viewModel.isUnverified.value) {
+                // Se limpia para que no vuelva a redirigir al regresar a esta pantalla
+                viewModel.isUnverified.value = false
+                viewModel.loginSuccess.value = null
+                onUnverified(email.trim(), FirebaseAuth.getInstance().currentUser?.uid.orEmpty())
+            }
         }
     }
 }

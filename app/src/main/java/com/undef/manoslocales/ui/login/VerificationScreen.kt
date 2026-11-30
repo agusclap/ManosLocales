@@ -103,6 +103,14 @@ fun VerificationScreen(
                     Text("VERIFICAR", fontWeight = FontWeight.Bold)
                 }
                 
+                TextButton(onClick = {
+                    viewModel.resendVerificationCode(email, uid) { message ->
+                        Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    }
+                }) {
+                    Text("Reenviar código", color = Cafe)
+                }
+
                 TextButton(onClick = onBack) {
                     Text("Volver", color = Cafe)
                 }

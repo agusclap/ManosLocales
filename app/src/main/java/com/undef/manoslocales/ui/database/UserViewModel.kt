@@ -87,21 +87,25 @@ class UserViewModel(
     fun loginUser(email: String, password: String) {
         loginSuccess.value = null
         authErrorMessage.value = null
+        sessionManager.saveLoginState(false)
         
         auth.signInWithEmailAndPassword(email.trim(), password)
             .addOnSuccessListener { result ->
                 val user = result.user
                 if (user != null) {
                     checkIfVerified(user.uid) { verified ->
-                        if (verified) {
+                        if (verified == true) {
                             sessionManager.saveLoginState(true, user.uid)
                             currentUser.value = user
                             loginSuccess.value = true
                             isUnverified.value = false
-                        } else {
+                        } else if (verified == false) {
                             isUnverified.value = true
-                            loginSuccess.value = false
                             authErrorMessage.value = "Tu cuenta no ha sido verificada aún."
+                            loginSuccess.value = false
+                        } else {
+                            authErrorMessage.value = "No se pudo comprobar tu cuenta. Revisá tu conexión."
+                            loginSuccess.value = false
                         }
                     }
                 } else {
@@ -114,12 +118,13 @@ class UserViewModel(
             }
     }
 
-    private fun checkIfVerified(uid: String, onResult: (Boolean) -> Unit) {
+    // null = no se pudo consultar
+    private fun checkIfVerified(uid: String, onResult: (Boolean?) -> Unit) {
         firestore.collection("users").document(uid).get()
             .addOnSuccessListener { doc ->
                 onResult(doc.getBoolean("isVerified") ?: false)
             }
-            .addOnFailureListener { onResult(false) }
+            .addOnFailureListener { onResult(null) }
     }
 
     fun logoutUser() {
@@ -255,6 +260,7 @@ class UserViewModel(
         lng: Double? = null,
         onComplete: (Boolean, String?) -> Unit
     ) {
+        sessionManager.saveLoginState(false)
         auth.createUserWithEmailAndPassword(email.trim(), password)
             .addOnSuccessListener { authResult ->
                 val uid = authResult.user?.uid ?: return@addOnSuccessListener
@@ -289,9 +295,25 @@ class UserViewModel(
                             }
                         }
                     }
-                    .addOnFailureListener { e -> onComplete(false, e.message) }
+                    .addOnFailureListener { e ->
+                        // Sin perfil la cuenta no sirve: se borra para poder reintentar con el mismo email
+                        authResult.user?.delete()
+                        onComplete(false, e.message)
+                    }
             }
             .addOnFailureListener { e -> onComplete(false, e.message) }
+    }
+
+    fun resendVerificationCode(email: String, uid: String, onResult: (String) -> Unit) {
+        val code = EmailManager.generateCode()
+        firestore.collection("users").document(uid).update("verificationCode", code)
+            .addOnSuccessListener {
+                viewModelScope.launch {
+                    val sent = EmailManager.sendVerificationEmail(email, code)
+                    onResult(if (sent) "¡Código enviado! Revisa tu casilla de correo" else "Error al enviar el correo")
+                }
+            }
+            .addOnFailureListener { onResult("Error al enviar el correo") }
     }
 
     fun verifyCode(uid: String, code: String, onResult: (Boolean, String?) -> Unit) {

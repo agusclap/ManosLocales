@@ -1,6 +1,7 @@
 package com.undef.manoslocales.ui.login
 
 import android.app.Application
+import android.net.Uri
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +26,12 @@ fun AuthNavGraph(
         factory = UserViewModelFactory(application, sessionManager)
     )
 
+    val goToVerification = { email: String, uid: String ->
+        navController.navigate("verification/${Uri.encode(email)}/$uid") {
+            popUpTo("login")
+        }
+    }
+
     NavHost(
         navController = navController,
         startDestination = "login"
@@ -35,17 +42,16 @@ fun AuthNavGraph(
                 viewModel = userViewModel,
                 onLoginSuccess = onLoginSuccess,
                 onRegisterClick = { navController.navigate("register") },
-                onForgotPasswordClick = { navController.navigate("forgotpassword") }
+                onForgotPasswordClick = { navController.navigate("forgotpassword") },
+                onUnverified = goToVerification
             )
         }
 
         composable("register") {
             RegisterScreen(
                 viewModel = userViewModel,
-                onRegisterSuccess = { email, uid ->
-                    navController.navigate("verification/$email/$uid")
-                },
-                onLoginClick = { navController.navigate("login") }
+                onRegisterSuccess = goToVerification,
+                onLoginClick = { navController.popBackStack("login", inclusive = false) }
             )
         }
 
@@ -57,7 +63,7 @@ fun AuthNavGraph(
                 email = email,
                 uid = uid,
                 viewModel = userViewModel,
-                onVerificationSuccess = { navController.navigate("login") },
+                onVerificationSuccess = { navController.popBackStack("login", inclusive = false) },
                 onBack = { navController.popBackStack() }
             )
         }
@@ -67,7 +73,7 @@ fun AuthNavGraph(
                 userViewModel = userViewModel,
                 onBackToLoginClick = { navController.popBackStack() },
                 onCodeSent = { email ->
-                    navController.navigate("reset_verification/$email")
+                    navController.navigate("reset_verification/${Uri.encode(email)}")
                 }
             )
         }
@@ -78,7 +84,7 @@ fun AuthNavGraph(
             ResetVerificationScreen(
                 email = email,
                 viewModel = userViewModel,
-                onBack = { navController.navigate("login") }
+                onBack = { navController.popBackStack("login", inclusive = false) }
             )
         }
     }

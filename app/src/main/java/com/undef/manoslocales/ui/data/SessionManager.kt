@@ -40,12 +40,11 @@ class SessionManager(context: Context) {
 
     /**
      * Obtiene el estado de login actual del usuario.
-     * MODIFICADO: Ahora consulta directamente a Firebase, que es más fiable.
-     * Devuelve true si Firebase tiene un usuario activo.
+     * Devuelve true si Firebase tiene un usuario activo y completó el login.
+     * Al registrarse, Firebase ya deja la sesión abierta aunque la cuenta no esté verificada.
      */
     fun isLoggedIn(): Boolean {
-        // La fuente de verdad más confiable es Firebase.
-        return firebaseAuth.currentUser != null
+        return firebaseAuth.currentUser != null && sharedPrefs.getBoolean(KEY_IS_LOGGED_IN, false)
     }
 
     /**
