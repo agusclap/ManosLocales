@@ -40,6 +40,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.undef.manoslocales.R
 import com.undef.manoslocales.ui.database.UserViewModel
 import com.undef.manoslocales.ui.theme.*
+import com.undef.manoslocales.ui.dataclasses.CATEGORIES
 
 @SuppressLint("MissingPermission")
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalPermissionsApi::class)
@@ -77,7 +78,6 @@ fun RegisterScreen(
 
     // Misión: Reparación de Selectores - Carga de arrays desde strings.xml
     val countryCodes = stringArrayResource(R.array.country_codes).toList()
-    val categorias = stringArrayResource(R.array.categorias).toList()
     val provincias = stringArrayResource(R.array.provincias).toList()
 
     // Strings para Toasts y Errores
@@ -328,7 +328,7 @@ fun RegisterScreen(
                         onDismissRequest = { expandedCategory = false },
                         modifier = Modifier.background(Crema) // Fondo Crema
                     ) {
-                        categorias.forEach { cat ->
+                        CATEGORIES.forEach { cat ->
                             DropdownMenuItem(
                                 text = { Text(cat, color = Cafe) }, // Texto Café
                                 onClick = {

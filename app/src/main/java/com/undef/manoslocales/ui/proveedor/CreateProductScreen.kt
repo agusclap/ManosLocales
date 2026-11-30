@@ -33,6 +33,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.undef.manoslocales.R
 import com.undef.manoslocales.ui.database.UserViewModel
 import com.undef.manoslocales.ui.theme.*
+import com.undef.manoslocales.ui.dataclasses.CATEGORIES
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -55,9 +56,6 @@ fun CreateProductScreen(viewModel: UserViewModel, navController: NavHostControll
             "Neuquén", "Río Negro", "Salta", "San Juan", "San Luis", "Santa Cruz", "Santa Fe",
             "Santiago del Estero", "Tierra del Fuego", "Tucumán"
         )
-    }
-    val categorias = remember { 
-        listOf("Tecnología", "Herramientas", "Alimentos", "Textiles", "Artesanías", "Cosmética natural") 
     }
     
     val context = LocalContext.current
@@ -222,7 +220,7 @@ fun CreateProductScreen(viewModel: UserViewModel, navController: NavHostControll
                         .background(Crema)
                         .heightIn(max = 240.dp) // UX: Limita la altura
                 ) {
-                    categorias.forEach { categoria ->
+                    CATEGORIES.forEach { categoria ->
                         DropdownMenuItem(
                             text = { Text(categoria, color = Cafe) },
                             onClick = {

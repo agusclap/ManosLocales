@@ -33,6 +33,8 @@ import coil.compose.AsyncImage
 import com.google.android.gms.location.LocationServices
 import com.undef.manoslocales.ui.database.User
 import com.undef.manoslocales.ui.database.UserViewModel
+import com.undef.manoslocales.ui.dataclasses.CATEGORIES
+import com.undef.manoslocales.ui.dataclasses.normalizeCategory
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,7 +42,6 @@ fun EditProfileScreen(
     navController: NavHostController,
     userViewModel: UserViewModel
 ) {
-    val categoryOptions = listOf("Tecnologia", "Herramientas", "Alimentos")
     val context = LocalContext.current
 
     var user by remember { mutableStateOf<User?>(null) }
@@ -106,7 +107,7 @@ fun EditProfileScreen(
                 apellido = TextFieldValue(it.apellido)
                 telefono = TextFieldValue(it.phone)
                 ciudad = TextFieldValue(it.city ?: "")
-                categoria = it.categoria ?: categoryOptions.first()
+                categoria = normalizeCategory(it.categoria.orEmpty())
                 profileImageUrl = it.profileImageUrl
             }
         }
@@ -178,36 +179,38 @@ fun EditProfileScreen(
                 colors = profileFieldColors()
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
-            ExposedDropdownMenuBox(
-                expanded = showDropdown,
-                onExpandedChange = { showDropdown = !showDropdown }
-            ) {
-                TextField(
-                    value = categoria,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("Rubro", color = Color(0xFFFEFAE0)) },
-                    trailingIcon = {
-                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Color.White)
-                    },
-                    modifier = Modifier
-                        .menuAnchor(type = MenuAnchorType.PrimaryNotEditable)
-                        .fillMaxWidth(),
-                        colors = profileFieldColors()
-                )
-                ExposedDropdownMenu(
+            if (user?.role == "provider") {
+                Spacer(modifier = Modifier.height(12.dp))
+                ExposedDropdownMenuBox(
                     expanded = showDropdown,
-                    onDismissRequest = { showDropdown = false }
+                    onExpandedChange = { showDropdown = !showDropdown }
                 ) {
-                    categoryOptions.forEach { option ->
-                        DropdownMenuItem(
-                            text = { Text(option) },
-                            onClick = {
-                                categoria = option
-                                showDropdown = false
-                            }
-                        )
+                    TextField(
+                        value = categoria,
+                        onValueChange = {},
+                        readOnly = true,
+                        label = { Text("Rubro", color = Color(0xFFFEFAE0)) },
+                        trailingIcon = {
+                            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Color.White)
+                        },
+                        modifier = Modifier
+                            .menuAnchor(type = MenuAnchorType.PrimaryNotEditable)
+                            .fillMaxWidth(),
+                            colors = profileFieldColors()
+                    )
+                    ExposedDropdownMenu(
+                        expanded = showDropdown,
+                        onDismissRequest = { showDropdown = false }
+                    ) {
+                        CATEGORIES.forEach { option ->
+                            DropdownMenuItem(
+                                text = { Text(option) },
+                                onClick = {
+                                    categoria = option
+                                    showDropdown = false
+                                }
+                            )
+                        }
                     }
                 }
             }

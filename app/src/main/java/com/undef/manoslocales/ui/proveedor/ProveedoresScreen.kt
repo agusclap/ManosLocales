@@ -34,6 +34,7 @@ import com.undef.manoslocales.ui.navigation.BottomNavigationBar
 import com.undef.manoslocales.ui.navigation.CategoryDropdown
 import com.undef.manoslocales.ui.navigation.FavoritosViewModel
 import com.undef.manoslocales.ui.theme.*
+import com.undef.manoslocales.ui.dataclasses.CATEGORIES
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,7 +49,7 @@ fun ProveedoresScreen(
     var selectedItem by remember { mutableIntStateOf(1) }
     var isSearchActive by remember { mutableStateOf(false) }
 
-    val categories = listOf("Todas", "Tecnología", "Herramientas", "Alimentos")
+    val categories = listOf("Todas") + CATEGORIES
     val proveedoresFavoritos by favoritosViewModel.proveedoresFavoritos.collectAsState()
     
     var proveedores by remember { mutableStateOf<List<User>>(emptyList()) }

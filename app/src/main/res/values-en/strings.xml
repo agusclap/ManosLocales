@@ -100,15 +100,6 @@
         <item>Tucumán</item>
     </string-array>
 
-    <string-array name="categorias">
-        <item>Technology</item>
-        <item>Tools</item>
-        <item>Food</item>
-        <item>Textiles</item>
-        <item>Crafts</item>
-        <item>Natural cosmetics</item>
-    </string-array>
-
     <string-array name="country_codes">
         <item>+54</item>
         <item>+55</item>

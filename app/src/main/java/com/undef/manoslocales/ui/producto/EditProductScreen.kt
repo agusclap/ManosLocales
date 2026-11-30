@@ -34,6 +34,7 @@ import coil.compose.rememberAsyncImagePainter
 import com.undef.manoslocales.ui.dataclasses.Product
 import com.undef.manoslocales.ui.database.UserViewModel
 import com.undef.manoslocales.ui.theme.*
+import com.undef.manoslocales.ui.dataclasses.CATEGORIES
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -56,7 +57,6 @@ fun EditProductScreen(
 
     // Estado para el selector de categoría
     var expandedCategory by remember { mutableStateOf(false) }
-    val categories = listOf("Tecnología", "Herramientas", "Alimentos", "Textiles", "Artesanías", "Cosmética natural")
 
     val photoPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia(),
@@ -232,7 +232,7 @@ fun EditProductScreen(
                             onDismissRequest = { expandedCategory = false },
                             modifier = Modifier.background(Crema)
                         ) {
-                            categories.forEach { cat ->
+                            CATEGORIES.forEach { cat ->
                                 DropdownMenuItem(
                                     text = { Text(cat, color = Cafe) },
                                     onClick = {

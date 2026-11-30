@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.tasks.await
+import com.undef.manoslocales.ui.dataclasses.normalizeCategory
 
 
 class UserViewModel(
@@ -213,7 +214,7 @@ class UserViewModel(
                             user?.id = doc.id
                             user
                         }.filter { 
-                            it.categoria?.equals(category, ignoreCase = true) == true 
+                            normalizeCategory(it.categoria.orEmpty()).equals(normalizeCategory(category), ignoreCase = true)
                         }.sortedByDescending { it.city?.lowercase() == userProvince }
                         
                         onResult(list)

@@ -35,6 +35,7 @@ import com.undef.manoslocales.ui.navigation.BottomNavigationBar
 import com.undef.manoslocales.ui.navigation.CategoryDropdown
 import com.undef.manoslocales.ui.navigation.FavoritosViewModel
 import com.undef.manoslocales.ui.theme.*
+import com.undef.manoslocales.ui.dataclasses.CATEGORIES
 
 @Composable
 fun ProductosScreen(
@@ -48,7 +49,7 @@ fun ProductosScreen(
     var cityExpanded by remember { mutableStateOf(false) }
     var selectedItem by remember { mutableIntStateOf(0) }
 
-    val categories = listOf("Todas", "Tecnología", "Herramientas", "Alimentos")
+    val categories = listOf("Todas") + CATEGORIES
     
     // Provincias dinámicas del ViewModel
     val provincias = viewModel.provincias.value
