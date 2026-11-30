@@ -32,7 +32,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import com.google.accompanist.permissions.ExperimentalPermissionsApi
 import com.google.accompanist.permissions.isGranted
-import com.google.accompanist.permissions.rememberPermissionState
+import com.google.accompanist.permissions.rememberMultiplePermissionsState
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
@@ -51,7 +51,9 @@ fun RegisterScreen(
 ) {
     val context = LocalContext.current
     val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    val locationPermission = rememberPermissionState(Manifest.permission.ACCESS_FINE_LOCATION)
+    val locationPermissions = rememberMultiplePermissionsState(
+        listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    )
 
     var nombre by remember { mutableStateOf("") }
     var apellido by remember { mutableStateOf("") }
@@ -85,17 +87,18 @@ fun RegisterScreen(
     val errorPasswordDigit = stringResource(id = R.string.error_password_digit)
     val errorEmailInUse = stringResource(id = R.string.error_email_in_use)
     val errorRegisterGeneric = stringResource(id = R.string.error_register_generic)
+    val locationMissingProvider = stringResource(id = R.string.location_missing_provider)
 
     val isFormValid = password.isNotBlank() && email.isNotBlank() && numerotel.isNotBlank() && nombre.isNotBlank() && selectedProvincia.isNotBlank()
 
     LaunchedEffect(Unit) {
-        locationPermission.launchPermissionRequest()
+        locationPermissions.launchMultiplePermissionRequest()
     }
 
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (locationPermission.status.isGranted && role == "provider") {
+                if (locationPermissions.permissions.any { it.status.isGranted } && role == "provider") {
                     val fused = LocationServices.getFusedLocationProviderClient(context)
                     fused.lastLocation.addOnSuccessListener { loc ->
                         lat = loc?.latitude
@@ -383,7 +386,7 @@ fun RegisterScreen(
                             }
                         }
 
-                        if (role == "provider" && locationPermission.status.isGranted) {
+                        if (role == "provider" && locationPermissions.permissions.any { it.status.isGranted }) {
                             val fused = LocationServices.getFusedLocationProviderClient(context)
                             fused.lastLocation.addOnSuccessListener { loc ->
                                 if (loc != null) {
@@ -394,19 +397,13 @@ fun RegisterScreen(
                                         .addOnSuccessListener { cLoc ->
                                             registerAction(cLoc?.latitude, cLoc?.longitude)
                                         }
-                                        .addOnFailureListener { 
-                                            isLoading = false
-                                            registerAction(null, null) 
-                                        }
+                                        .addOnFailureListener { registerAction(null, null) }
                                 }
-                            }.addOnFailureListener { 
-                                isLoading = false
-                                registerAction(null, null) 
-                            }
-                        } else if (role == "provider" && !locationPermission.status.isGranted) {
-                            isLoading = false
-                            locationPermission.launchPermissionRequest()
+                            }.addOnFailureListener { registerAction(null, null) }
                         } else {
+                            if (role == "provider") {
+                                Toast.makeText(context, locationMissingProvider, Toast.LENGTH_LONG).show()
+                            }
                             registerAction(null, null)
                         }
                     }

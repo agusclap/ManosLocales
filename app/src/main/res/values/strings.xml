@@ -139,4 +139,5 @@
     <string name="cat_crafts">Artesanías</string>
     <string name="cat_cosmetics">Cosmética natural</string>
     <string name="error_load_product">No se pudo cargar el producto</string>
+    <string name="location_missing_provider">Sin ubicación: podés cargarla después en Editar perfil</string>
 </resources>

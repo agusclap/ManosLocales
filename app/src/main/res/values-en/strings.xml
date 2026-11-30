@@ -139,4 +139,5 @@
     <string name="cat_crafts">Crafts</string>
     <string name="cat_cosmetics">Natural cosmetics</string>
     <string name="error_load_product">Could not load the product</string>
+    <string name="location_missing_provider">No location: you can add it later in Edit profile</string>
 </resources>

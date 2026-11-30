@@ -21,8 +21,7 @@ import com.undef.manoslocales.ui.theme.ManosLocalesTheme
 
 class MainActivity : ComponentActivity() {
 
-    private lateinit var locationPermissionLauncher: ActivityResultLauncher<String>
-    private lateinit var notificationPermissionLauncher: ActivityResultLauncher<String>
+    private lateinit var permissionLauncher: ActivityResultLauncher<Array<String>>
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -31,17 +30,11 @@ class MainActivity : ComponentActivity() {
         // 1. Inicializar Canales de Notificación (Requerido por la cátedra)
         NotificationHelper.createNotificationChannels(this)
 
-        // Registrar launchers de permisos
-        locationPermissionLauncher = registerForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { isGranted ->
-            if (isGranted) Log.d("MainActivity", "Permiso de ubicación concedido")
-        }
-
-        notificationPermissionLauncher = registerForActivityResult(
-            ActivityResultContracts.RequestPermission()
-        ) { isGranted ->
-            if (isGranted) Log.d("MainActivity", "Permiso de notificaciones concedido")
+        // Registrar launcher de permisos
+        permissionLauncher = registerForActivityResult(
+            ActivityResultContracts.RequestMultiplePermissions()
+        ) { results ->
+            Log.d("MainActivity", "Permisos: $results")
         }
 
         // Verificar y solicitar permisos en Runtime (Lineamientos Base PDF)
@@ -58,20 +51,22 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun checkAndRequestPermissions() {
-        // Ubicación
-        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION) 
-            != PackageManager.PERMISSION_GRANTED) {
-            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
-        }
+        val permissions = mutableListOf(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_COARSE_LOCATION
+        )
 
         // Notificaciones (Android 13+)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) 
-                != PackageManager.PERMISSION_GRANTED) {
-                // Según lineamientos: usar ActivityCompat si no se usa el launcher directo para cumplir con la cátedra
-                // Aunque registerForActivityResult es lo moderno, nos aseguramos de seguir la lógica solicitada
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
+            permissions.add(Manifest.permission.POST_NOTIFICATIONS)
+        }
+
+        // Se piden todos juntos: dos pedidos simultáneos hacen que se pierda uno
+        val missing = permissions.filter {
+            ContextCompat.checkSelfPermission(this, it) != PackageManager.PERMISSION_GRANTED
+        }
+        if (missing.isNotEmpty()) {
+            permissionLauncher.launch(missing.toTypedArray())
         }
     }
 }

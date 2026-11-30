@@ -113,10 +113,15 @@ fun NearbyProvidersScreen(viewModel: UserViewModel, navController: NavHostContro
         """.trimIndent())
     }
 
+    val locationPermissions = arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    fun hasLocationPermission() = locationPermissions.any {
+        ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
+    }
+
     val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        if (results.values.any { it }) {
             fused.lastLocation.addOnSuccessListener { location ->
                 location?.let {
                     viewModel.fetchNearbyProviders(it.latitude, it.longitude) { providers ->
@@ -129,7 +134,7 @@ fun NearbyProvidersScreen(viewModel: UserViewModel, navController: NavHostContro
     }
 
     LaunchedEffect(Unit) {
-        if (ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+        if (hasLocationPermission()) {
             fused.lastLocation.addOnSuccessListener { location ->
                 if (location != null) {
                     viewModel.fetchNearbyProviders(location.latitude, location.longitude) { providers ->
@@ -142,7 +147,7 @@ fun NearbyProvidersScreen(viewModel: UserViewModel, navController: NavHostContro
                 }
             }
         } else {
-            locationPermissionLauncher.launch(Manifest.permission.ACCESS_FINE_LOCATION)
+            locationPermissionLauncher.launch(locationPermissions)
             viewModel.getProviders { providers ->
                 nearbyProviders = providers.sortedByDescending { p -> p.city?.equals(defaultCity, ignoreCase = true) == true }
             }
@@ -171,7 +176,7 @@ fun NearbyProvidersScreen(viewModel: UserViewModel, navController: NavHostContro
                     cameraPositionState = cameraPositionState,
                     properties = MapProperties(
                         mapStyleOptions = mapStyle,
-                        isMyLocationEnabled = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED
+                        isMyLocationEnabled = hasLocationPermission()
                     ),
                     uiSettings = MapUiSettings(myLocationButtonEnabled = true)
                 ) {
