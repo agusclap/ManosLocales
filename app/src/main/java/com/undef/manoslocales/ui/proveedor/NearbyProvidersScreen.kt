@@ -44,6 +44,8 @@ import com.undef.manoslocales.ui.database.UserViewModel
 import com.undef.manoslocales.ui.database.User
 import com.undef.manoslocales.ui.theme.*
 import kotlinx.coroutines.launch
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import com.undef.manoslocales.ui.dataclasses.toSearchKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -91,7 +93,7 @@ fun NearbyProvidersScreen(viewModel: UserViewModel, navController: NavHostContro
     val argentinaCenter = LatLng(-38.4161, -63.6167)
     
     // Tarea 4: Ubicación inicial basada en la provincia por defecto o el centro del país
-    val initialLocation = provinceCapitals[defaultCity.lowercase()] ?: argentinaCenter
+    val initialLocation = provinceCapitals[defaultCity.toSearchKey()] ?: argentinaCenter
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(initialLocation, 5f)
     }
@@ -118,40 +120,33 @@ fun NearbyProvidersScreen(viewModel: UserViewModel, navController: NavHostContro
         ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED
     }
 
-    val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestMultiplePermissions()
-    ) { results ->
-        if (results.values.any { it }) {
-            fused.lastLocation.addOnSuccessListener { location ->
-                location?.let {
-                    viewModel.fetchNearbyProviders(it.latitude, it.longitude) { providers ->
-                        nearbyProviders = providers.sortedByDescending { p -> p.city?.equals(defaultCity, ignoreCase = true) == true }
-                    }
-                    scope.launch { cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(LatLng(it.latitude, it.longitude), 12f)) }
+    fun sortByProvince(providers: List<User>) =
+        providers.sortedByDescending { p -> p.city?.equals(defaultCity, ignoreCase = true) == true }
+
+    fun loadAll() = viewModel.getProviders { nearbyProviders = sortByProvince(it) }
+
+    // Una sola carga por vez: así la lista completa no pisa a la de cercanos
+    fun loadNearby() {
+        fused.lastLocation.addOnSuccessListener { location ->
+            if (location != null) {
+                viewModel.fetchNearbyProviders(location.latitude, location.longitude) { providers ->
+                    nearbyProviders = sortByProvince(providers)
                 }
+                scope.launch { cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(LatLng(location.latitude, location.longitude), 12f)) }
+            } else {
+                loadAll()
             }
         }
     }
 
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { results ->
+        if (results.values.any { it }) loadNearby() else loadAll()
+    }
+
     LaunchedEffect(Unit) {
-        if (hasLocationPermission()) {
-            fused.lastLocation.addOnSuccessListener { location ->
-                if (location != null) {
-                    viewModel.fetchNearbyProviders(location.latitude, location.longitude) { providers ->
-                        nearbyProviders = providers.sortedByDescending { p -> p.city?.equals(defaultCity, ignoreCase = true) == true }
-                    }
-                } else {
-                    viewModel.getProviders { providers ->
-                        nearbyProviders = providers.sortedByDescending { p -> p.city?.equals(defaultCity, ignoreCase = true) == true }
-                    }
-                }
-            }
-        } else {
-            locationPermissionLauncher.launch(locationPermissions)
-            viewModel.getProviders { providers ->
-                nearbyProviders = providers.sortedByDescending { p -> p.city?.equals(defaultCity, ignoreCase = true) == true }
-            }
-        }
+        if (hasLocationPermission()) loadNearby() else locationPermissionLauncher.launch(locationPermissions)
     }
 
     Scaffold(
@@ -161,7 +156,7 @@ fun NearbyProvidersScreen(viewModel: UserViewModel, navController: NavHostContro
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Cafe),
                 navigationIcon = {
                     IconButton(onClick = { navController.popBackStack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowForward, contentDescription = stringResource(id = R.string.back_button_desc), tint = Crema, modifier = Modifier.border(1.dp, Crema, CircleShape))
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(id = R.string.back_button_desc), tint = Crema, modifier = Modifier.border(1.dp, Crema, CircleShape))
                     }
                 }
             )
@@ -183,7 +178,7 @@ fun NearbyProvidersScreen(viewModel: UserViewModel, navController: NavHostContro
                     nearbyProviders.forEach { provider ->
                         // Tarea 1: Asegurar que la búsqueda se haga en Argentina
                         val pos = if (provider.lat != 0.0) LatLng(provider.lat, provider.lng) 
-                                 else provinceCapitals[provider.city?.lowercase()] ?: initialLocation
+                                 else provinceCapitals[provider.city?.toSearchKey()] ?: initialLocation
                         
                         Marker(
                             state = MarkerState(position = pos),
@@ -217,7 +212,7 @@ fun NearbyProvidersScreen(viewModel: UserViewModel, navController: NavHostContro
                         onClick = {
                             selectedProviderId = provider.id
                             val pos = if (provider.lat != 0.0) LatLng(provider.lat, provider.lng) 
-                                     else provinceCapitals[provider.city?.lowercase()] ?: initialLocation
+                                     else provinceCapitals[provider.city?.toSearchKey()] ?: initialLocation
                             scope.launch { cameraPositionState.animate(CameraUpdateFactory.newLatLngZoom(pos, 15f)) }
                         },
                         onDetailClick = { navController.navigate("proveedorDetalle/${provider.id}") }

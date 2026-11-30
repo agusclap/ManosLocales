@@ -35,6 +35,9 @@ import com.undef.manoslocales.ui.database.User
 import com.undef.manoslocales.ui.database.UserViewModel
 import com.undef.manoslocales.ui.dataclasses.CATEGORIES
 import com.undef.manoslocales.ui.dataclasses.normalizeCategory
+import com.undef.manoslocales.R
+import androidx.compose.ui.res.stringArrayResource
+import com.undef.manoslocales.ui.dataclasses.toSearchKey
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,11 +51,13 @@ fun EditProfileScreen(
     var nombre by remember { mutableStateOf(TextFieldValue("")) }
     var apellido by remember { mutableStateOf(TextFieldValue("")) }
     var telefono by remember { mutableStateOf(TextFieldValue("")) }
-    var ciudad by remember { mutableStateOf(TextFieldValue("")) }
+    var ciudad by remember { mutableStateOf("") }
     var categoria by remember { mutableStateOf("") }
     var profileImageUrl by remember { mutableStateOf("") }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var showDropdown by remember { mutableStateOf(false) }
+    var showProvinces by remember { mutableStateOf(false) }
+    val provincias = stringArrayResource(R.array.provincias)
     var isUploading by remember { mutableStateOf(false) }
     var isSaving by remember { mutableStateOf(false) }
 
@@ -106,7 +111,8 @@ fun EditProfileScreen(
                 nombre = TextFieldValue(it.nombre)
                 apellido = TextFieldValue(it.apellido)
                 telefono = TextFieldValue(it.phone)
-                ciudad = TextFieldValue(it.city ?: "")
+                val savedCity = it.city.orEmpty()
+                ciudad = provincias.firstOrNull { p -> p.toSearchKey() == savedCity.toSearchKey() } ?: savedCity
                 categoria = normalizeCategory(it.categoria.orEmpty())
                 profileImageUrl = it.profileImageUrl
             }
@@ -171,13 +177,38 @@ fun EditProfileScreen(
             )
 
             Spacer(modifier = Modifier.height(12.dp))
-            TextField(
-                value = ciudad,
-                onValueChange = { ciudad = it },
-                label = { Text("Ciudad", color = Color(0xFFFEFAE0)) },
-                modifier = Modifier.fillMaxWidth(),
-                colors = profileFieldColors()
-            )
+            ExposedDropdownMenuBox(
+                expanded = showProvinces,
+                onExpandedChange = { showProvinces = !showProvinces }
+            ) {
+                TextField(
+                    value = ciudad,
+                    onValueChange = {},
+                    readOnly = true,
+                    label = { Text("Provincia", color = Color(0xFFFEFAE0)) },
+                    trailingIcon = {
+                        Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Color.White)
+                    },
+                    modifier = Modifier
+                        .menuAnchor(type = MenuAnchorType.PrimaryNotEditable)
+                        .fillMaxWidth(),
+                    colors = profileFieldColors()
+                )
+                ExposedDropdownMenu(
+                    expanded = showProvinces,
+                    onDismissRequest = { showProvinces = false }
+                ) {
+                    provincias.forEach { option ->
+                        DropdownMenuItem(
+                            text = { Text(option) },
+                            onClick = {
+                                ciudad = option
+                                showProvinces = false
+                            }
+                        )
+                    }
+                }
+            }
 
             if (user?.role == "provider") {
                 Spacer(modifier = Modifier.height(12.dp))
@@ -240,7 +271,7 @@ fun EditProfileScreen(
                             nombre = nombre.text,
                             apellido = apellido.text,
                             phone = telefono.text,
-                            city = ciudad.text.trim().lowercase(),
+                            city = ciudad.trim().lowercase(),
                             categoria = categoria,
                             profileImageUrl = profileImageUrl
                         )

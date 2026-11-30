@@ -47,7 +47,6 @@ fun ProveedoresScreen(
     var searchQuery by remember { mutableStateOf("") }
     var searchCity by remember { mutableStateOf("") }
     var selectedItem by remember { mutableIntStateOf(1) }
-    var isSearchActive by remember { mutableStateOf(false) }
 
     val categories = listOf("Todas") + CATEGORIES
     val proveedoresFavoritos by favoritosViewModel.proveedoresFavoritos.collectAsState()
@@ -71,8 +70,8 @@ fun ProveedoresScreen(
     }
 
     val filteredList = proveedores.filter { proveedor ->
-        val matchesName = proveedor.nombre.contains(searchQuery, ignoreCase = true) || 
-                         proveedor.apellido.contains(searchQuery, ignoreCase = true)
+        val fullName = "${proveedor.nombre} ${proveedor.apellido}"
+        val matchesName = fullName.contains(searchQuery.trim(), ignoreCase = true)
         val matchesCity = searchCity.isEmpty() || (proveedor.city?.contains(searchCity, ignoreCase = true) ?: false)
         matchesName && matchesCity
     }
@@ -101,12 +100,9 @@ fun ProveedoresScreen(
                 )
 
                 // Buscador de Nombre
-                SearchBar(
-                    query = searchQuery,
-                    onQueryChange = { searchQuery = it },
-                    onSearch = { isSearchActive = false },
-                    active = isSearchActive,
-                    onActiveChange = { isSearchActive = it },
+                OutlinedTextField(
+                    value = searchQuery,
+                    onValueChange = { searchQuery = it },
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp),
@@ -119,11 +115,17 @@ fun ProveedoresScreen(
                             }
                         }
                     },
-                    colors = SearchBarDefaults.colors(containerColor = Crema),
-                    shape = RoundedCornerShape(16.dp)
-                ) {
-                    // Sugerencias...
-                }
+                    singleLine = true,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedTextColor = Cafe,
+                        unfocusedTextColor = Cafe,
+                        focusedBorderColor = Cafe,
+                        unfocusedBorderColor = CafeClaro.copy(alpha = 0.5f),
+                        focusedContainerColor = Crema,
+                        unfocusedContainerColor = Crema
+                    )
+                )
 
                 // Filtros con MaterialTheme local para corregir el fondo de las etiquetas (labels)
                 MaterialTheme(colorScheme = MaterialTheme.colorScheme.copy(surface = Crema)) {

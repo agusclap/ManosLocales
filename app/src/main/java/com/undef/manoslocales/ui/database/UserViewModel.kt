@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.tasks.await
 import com.undef.manoslocales.ui.dataclasses.normalizeCategory
+import com.undef.manoslocales.ui.dataclasses.normalizeProvince
 
 
 class UserViewModel(
@@ -66,7 +67,7 @@ class UserViewModel(
             try {
                 val response = RetrofitClient.instance.getProvincias()
                 provincias.value = listOf("Todas") + response.provincias
-                    .map { it.nombre }
+                    .map { normalizeProvince(it.nombre) }
                     .sorted()
             } catch (e: Exception) {
                 Log.e("UserViewModel", "Error cargando provincias: ${e.message}")
