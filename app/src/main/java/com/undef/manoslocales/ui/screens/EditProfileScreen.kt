@@ -1,18 +1,18 @@
 package com.undef.manoslocales.ui.screens
 
 import android.Manifest
-import android.app.Activity
-import android.content.Intent
 import android.content.pm.PackageManager
-import android.location.Location
 import android.net.Uri
-import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.*
@@ -52,34 +52,51 @@ fun EditProfileScreen(
     var profileImageUrl by remember { mutableStateOf("") }
     var selectedImageUri by remember { mutableStateOf<Uri?>(null) }
     var showDropdown by remember { mutableStateOf(false) }
+    var isUploading by remember { mutableStateOf(false) }
+    var isSaving by remember { mutableStateOf(false) }
 
     val imagePickerLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.StartActivityForResult()
-    ) { result ->
-        val data = result.data
-        if (result.resultCode == Activity.RESULT_OK && data?.data != null) {
-            selectedImageUri = data.data
-            userViewModel.uploadUserProfileImage(data.data!!) { uploadedUrl ->
-                uploadedUrl?.let {
-                    profileImageUrl = it
+        contract = ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) {
+            selectedImageUri = uri
+            isUploading = true
+            userViewModel.uploadUserProfileImage(uri) { uploadedUrl ->
+                isUploading = false
+                if (uploadedUrl != null) {
+                    profileImageUrl = uploadedUrl
+                } else {
+                    selectedImageUri = null
+                    Toast.makeText(context, "Error al subir imagen", Toast.LENGTH_SHORT).show()
                 }
             }
         }
     }
 
-    val imagePermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { isGranted ->
-        if (isGranted) {
-            val intent = Intent(Intent.ACTION_PICK)
-            intent.type = "image/*"
-            imagePickerLauncher.launch(intent)
+    fun updateLocation() {
+        val onError = {
+            Toast.makeText(context, "No se pudo obtener la ubicación", Toast.LENGTH_SHORT).show()
         }
+        val granted = listOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            .any { ContextCompat.checkSelfPermission(context, it) == PackageManager.PERMISSION_GRANTED }
+        if (!granted) return onError()
+
+        LocationServices.getFusedLocationProviderClient(context)
+            .getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
+            .addOnSuccessListener { loc ->
+                if (loc != null) {
+                    user = user?.copy(lat = loc.latitude, lng = loc.longitude)
+                    Toast.makeText(context, "Ubicación lista, tocá Guardar cambios", Toast.LENGTH_SHORT).show()
+                } else {
+                    onError()
+                }
+            }
+            .addOnFailureListener { onError() }
     }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.RequestPermission()
-    ) { /* No es necesario manejar el resultado explícitamente */ }
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) { updateLocation() }
 
     LaunchedEffect(Unit) {
         userViewModel.fetchUserInfo { fetchedUser ->
@@ -102,7 +119,8 @@ fun EditProfileScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues)
-                .padding(24.dp),
+                .padding(24.dp)
+                .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             AsyncImage(
@@ -112,24 +130,16 @@ fun EditProfileScreen(
                     .size(140.dp)
                     .clip(CircleShape)
                     .background(Color.Gray)
-                    .clickable {
-                        val permission = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU)
-                            Manifest.permission.READ_MEDIA_IMAGES
-                        else
-                            Manifest.permission.READ_EXTERNAL_STORAGE
-
-                        val hasPermission = ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
-
-                        if (hasPermission) {
-                            val intent = Intent(Intent.ACTION_PICK)
-                            intent.type = "image/*"
-                            imagePickerLauncher.launch(intent)
-                        } else {
-                            imagePermissionLauncher.launch(permission)
-                        }
+                    .clickable(enabled = !isUploading) {
+                        imagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     },
                 contentScale = ContentScale.Crop
             )
+
+            if (isUploading) {
+                Spacer(modifier = Modifier.height(8.dp))
+                CircularProgressIndicator(color = Color(0xFFFEFAE0))
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -204,45 +214,45 @@ fun EditProfileScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            if (user?.role == "provider") {
+                Button(
+                    onClick = {
+                        locationPermissionLauncher.launch(
+                            arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+                        )
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xffFEFAE0)),
+                    modifier = Modifier.fillMaxWidth().height(56.dp)
+                ) {
+                    Text("Actualizar ubicación", color = Color.Black)
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+            }
+
             Button(
                 onClick = {
-                    val permission = Manifest.permission.ACCESS_FINE_LOCATION
-                    if (ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED) {
-                        val fused = LocationServices.getFusedLocationProviderClient(context)
-                        fused.lastLocation.addOnSuccessListener { location: Location? ->
-                            val proceed: (Double?, Double?) -> Unit = { la, lo ->
-                                user?.let {
-                                    val updated = it.copy(
-                                        nombre = nombre.text,
-                                        apellido = apellido.text,
-                                        phone = telefono.text,
-                                        city = ciudad.text.trim().lowercase(),
-                                        categoria = categoria,
-                                        profileImageUrl = profileImageUrl,
-                                        lat = la ?: it.lat,
-                                        lng = lo ?: it.lng
-                                    )
-                                    userViewModel.updateUserProfile(updated) {
-                                        navController.popBackStack()
-                                    }
-                                }
-                            }
-
-                            if (location != null) {
-                                proceed(location.latitude, location.longitude)
+                    user?.let {
+                        val updated = it.copy(
+                            nombre = nombre.text,
+                            apellido = apellido.text,
+                            phone = telefono.text,
+                            city = ciudad.text.trim().lowercase(),
+                            categoria = categoria,
+                            profileImageUrl = profileImageUrl
+                        )
+                        isSaving = true
+                        userViewModel.updateUserProfile(updated) { success ->
+                            isSaving = false
+                            if (success) {
+                                navController.popBackStack()
                             } else {
-                                val token = CancellationTokenSource()
-                                fused.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, token.token)
-                                    .addOnSuccessListener { loc ->
-                                        proceed(loc?.latitude, loc?.longitude)
-                                    }
-                                    .addOnFailureListener { proceed(null, null) }
+                                Toast.makeText(context, "Error al guardar los cambios", Toast.LENGTH_SHORT).show()
                             }
                         }
-                    } else {
-                        locationPermissionLauncher.launch(permission)
                     }
                 },
+                enabled = user != null && !isUploading && !isSaving,
                 colors = ButtonDefaults.buttonColors(containerColor = Color(0xffFEFAE0)),
                 modifier = Modifier.fillMaxWidth().height(56.dp)
             ) {
